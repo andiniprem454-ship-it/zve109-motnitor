@@ -68,6 +68,8 @@ echo "==> Compiling arm64 iOS 12.0 binary..."
   -O2 \
   -Wall \
   -Werror=implicit-function-declaration \
+  -Wl,-no_fixup_chains \
+  -Wl,-no_adhoc_codesign \
   -framework UIKit \
   -framework Foundation \
   -framework CoreGraphics \
@@ -88,7 +90,11 @@ echo "==> Verifying binary architecture & minOS..."
 file "$APP_BUNDLE/$APP_NAME"
 otool -l "$APP_BUNDLE/$APP_NAME" | grep -A4 -E "LC_VERSION_MIN_IPHONEOS|LC_BUILD_VERSION" || true
 
-# 1. Unsigned IPA (for Sideloadly / AltStore)
+# 1. Unsigned IPA (for Sideloadly / AltStore) - strip any residual signature
+rm -rf "$APP_BUNDLE/_CodeSignature"
+if command -v codesign >/dev/null 2>&1; then
+  codesign --remove-signature "$APP_BUNDLE/$APP_NAME" 2>/dev/null || true
+fi
 (
   cd "$BUILD_DIR"
   zip -qry "$DIST_DIR/${APP_NAME}-iOS12-Unsigned.ipa" Payload
