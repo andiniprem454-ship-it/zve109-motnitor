@@ -1,0 +1,35 @@
+name: Build ZVMonitorPlus iOS 12 IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Locate build script and build IPA
+        run: |
+          SCRIPT_PATH=$(find . -maxdepth 4 -name "build-ipa.sh" | head -n 1)
+          if [ -z "$SCRIPT_PATH" ]; then
+            echo "build-ipa.sh tidak ditemukan! Pastikan folder ios12-app sudah di-upload."
+            exit 1
+          fi
+          APP_DIR=$(dirname "$SCRIPT_PATH")
+          echo "Found app in: $APP_DIR"
+          sed -i '' 's/\r$//' "$SCRIPT_PATH"
+          chmod +x "$SCRIPT_PATH"
+          "$SCRIPT_PATH"
+          mkdir -p artifacts_out
+          cp "$APP_DIR"/dist/*.ipa artifacts_out/
+
+      - name: Upload IPA Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZVMonitorPlus-iOS12-IPA
+          path: artifacts_out/*.ipa
