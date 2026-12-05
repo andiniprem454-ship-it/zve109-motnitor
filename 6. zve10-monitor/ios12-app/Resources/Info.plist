@@ -27,6 +27,12 @@
     </array>
     <key>LSRequiresIPhoneOS</key>
     <true/>
+    <key>CFBundleSupportedPlatforms</key>
+    <array>
+        <string>iPhoneOS</string>
+    </array>
+    <key>DTPlatformName</key>
+    <string>iphoneos</string>
     <key>MinimumOSVersion</key>
     <string>12.0</string>
     <key>UIDeviceFamily</key>
