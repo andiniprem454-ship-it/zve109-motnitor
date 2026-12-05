@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ZV Monitor+ — PC USB Bridge Sender</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      background: #0b0d12;
+      color: #edf1f7;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .wrap {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    h1 {
+      margin: 0 0 6px 0;
+      font-size: 22px;
+    }
+    .sub {
+      margin: 0 0 20px 0;
+      color: #9ba5b5;
+      font-size: 14px;
+    }
+    .card {
+      background: #141821;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    label {
+      font-size: 13px;
+      color: #c7d0de;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    select, input[type="range"] {
+      background: #0d1017;
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary { background: #2b5be8; color: #fff; }
+    .btn-amber { background: #f5a623; color: #111; }
+    .btn-danger { background: #d9362b; color: #fff; }
+    .btn-muted { background: #242a37; color: #e2e8f0; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    video {
+      width: 100%;
+      max-height: 440px;
+      background: #050608;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-family: Consolas, monospace;
+      font-size: 13px;
+      color: #ffd37d;
+    }
+    .url-box {
+      background: #0a0c10;
+      border: 1px solid rgba(245, 166, 35, 0.45);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-family: Consolas, monospace;
+      color: #ffd37d;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>ZV-E10 Monitor+ — PC USB &amp; Screen Bridge</h1>
+    <p class="sub">Kirim video ZV-E10 (mode USB Streaming / Capture Card) atau layar PC langsung ke iPad Mini 2 lewat Wi-Fi lokal.</p>
+
+    <div class="card">
+      <div class="row">
+        <label style="flex:1; min-width:220px;">
+          Pilih Kamera / Capture Card
+          <select id="selCamera"></select>
+        </label>
+        <label>
+          Resolusi Stream
+          <select id="selRes">
+            <option value="854x480">854 x 480 (Ringan iPad)</option>
+            <option value="960x540" selected>960 x 540 (Balanced)</option>
+            <option value="1280x720">1280 x 720 (HD)</option>
+          </select>
+        </label>
+        <label>
+          Target FPS
+          <select id="selFps">
+            <option value="15">15 FPS</option>
+            <option value="24" selected>24 FPS</option>
+            <option value="30">30 FPS</option>
+          </select>
+        </label>
+        <label>
+          Kualitas JPEG (<span id="lblQual">75%</span>)
+          <input type="range" id="rngQual" min="40" max="92" value="75">
+        </label>
+      </div>
+
+      <div class="row">
+        <button id="btnRefresh" class="btn-muted">Refresh Kamera</button>
+        <button id="btnStartCam" class="btn-primary">Mulai Stream Kamera</button>
+        <button id="btnStartScreen" class="btn-amber">Stream Layar PC</button>
+        <button id="btnStop" class="btn-danger" disabled>Stop Stream</button>
+      </div>
+
+      <div class="stats">
+        <span>Status: <strong id="txtStatus">Idle</strong></span>
+        <span>Push FPS: <strong id="txtFps">0</strong></span>
+        <span>Ukuran Frame: <strong id="txtKb">0 KB</strong></span>
+      </div>
+
+      <div class="url-box" id="ipadUrlBox">Alamat iPad Mini 2: memuat...</div>
+    </div>
+
+    <div class="card">
+      <video id="previewVideo" autoplay playsinline muted></video>
+    </div>
+  </div>
+
+  <script src="sender.js"></script>
+</body>
+</html>

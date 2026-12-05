@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ZV Monitor+">
+  <meta name="format-detection" content="telephone=no">
+  <title>ZV Monitor+ (iPad Mini 2 Prototype)</title>
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%23101218'/%3E%3Crect x='22' y='44' width='136' height='92' rx='14' fill='none' stroke='%23f5a623' stroke-width='8'/%3E%3Ccircle cx='90' cy='90' r='24' fill='none' stroke='%23ffffff' stroke-width='7'/%3E%3Ccircle cx='138' cy='62' r='8' fill='%23ff3b30'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app" class="app-root">
+    <!-- Hidden MJPEG source for Sony Wi-Fi & USB Bridge -->
+    <img id="mjpegSource" alt="" style="display:none;" crossorigin="anonymous">
+
+    <!-- Main Monitor Viewport -->
+    <div id="viewport" class="viewport">
+      <canvas id="displayCanvas" class="display-canvas"></canvas>
+
+      <!-- Top HUD Bar -->
+      <div id="topHud" class="top-hud">
+        <div class="hud-left">
+          <span class="brand-badge">ZV MONITOR+</span>
+          <span id="sourcePill" class="source-pill">
+            <span id="statusDot" class="status-dot dot-ok"></span>
+            <span id="sourceLabel">SIMULATOR</span>
+          </span>
+          <span id="fpsBadge" class="meta-badge">30 FPS</span>
+          <span id="resBadge" class="meta-badge">640x360</span>
+          <span id="lutBadge" class="meta-badge badge-amber">Natural</span>
+        </div>
+        <div class="hud-right">
+          <span id="zoomBadge" class="meta-badge badge-amber" style="display:none;">ZOOM 2x</span>
+          <span id="freezeBadge" class="meta-badge badge-warn" style="display:none;">FREEZE</span>
+          <span id="recIndicator" class="rec-indicator">
+            <span class="rec-dot"></span>
+            <span id="timecodeText">00:00:00</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- False Color IRE Legend -->
+      <div id="ireLegend" class="ire-legend" style="display:none;">
+        <div class="ire-title">IRE</div>
+        <div class="ire-item"><span class="ire-swatch" style="background:#ff2a2a;"></span>92+</div>
+        <div class="ire-item"><span class="ire-swatch" style="background:#ffe033;"></span>70-85</div>
+        <div class="ire-item"><span class="ire-swatch" style="background:#ff88b8;"></span>52-58</div>
+        <div class="ire-item"><span class="ire-swatch" style="background:#8a8f98;"></span>42-48</div>
+        <div class="ire-item"><span class="ire-swatch" style="background:#2d7dff;"></span>0-10</div>
+      </div>
+
+      <!-- Floating Luma Histogram -->
+      <div id="histBox" class="hist-box">
+        <canvas id="histCanvas" width="160" height="58"></canvas>
+      </div>
+
+      <!-- Waiting / Offline Hint Banner -->
+      <div id="streamNotice" class="stream-notice" style="display:none;">
+        <div id="streamNoticeTitle" class="notice-title">Menunggu Stream Kamera...</div>
+        <div id="streamNoticeSub" class="notice-sub">Buka menu Source untuk konek ke ZV-E10 Wi-Fi atau PC USB Bridge.</div>
+      </div>
+
+      <!-- Right / Bottom Tactile Dock -->
+      <div id="dockBar" class="dock-bar">
+        <button type="button" class="dock-btn" data-drawer="color">
+          <span class="dock-icon">LUT</span>
+          <span class="dock-txt">Color</span>
+        </button>
+        <button type="button" class="dock-btn" data-drawer="tools">
+          <span class="dock-icon">FX</span>
+          <span class="dock-txt">Tools</span>
+        </button>
+        <button type="button" class="dock-btn" data-drawer="guides">
+          <span class="dock-icon">#</span>
+          <span class="dock-txt">Guides</span>
+        </button>
+        <button type="button" class="dock-btn" data-drawer="source">
+          <span class="dock-icon">SRC</span>
+          <span class="dock-txt">Source</span>
+        </button>
+        <button type="button" id="btnZoom" class="dock-btn">
+          <span class="dock-icon">2x</span>
+          <span class="dock-txt">Zoom</span>
+        </button>
+        <button type="button" id="btnSnap" class="dock-btn">
+          <span class="dock-icon">CAM</span>
+          <span class="dock-txt">Freeze</span>
+        </button>
+        <button type="button" id="btnRec" class="dock-btn dock-rec">
+          <span class="rec-btn-inner"></span>
+          <span id="recBtnTxt" class="dock-txt">REC</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Control Drawers -->
+    <div id="drawerOverlay" class="drawer-overlay" style="display:none;">
+      <div class="drawer-panel">
+        <div class="drawer-header">
+          <span id="drawerTitle" class="drawer-title">Color &amp; LUT</span>
+          <button type="button" id="btnCloseDrawer" class="btn-close">Tutup</button>
+        </div>
+
+        <!-- Drawer: Color / LUT -->
+        <div id="panel-color" class="drawer-body" style="display:none;">
+          <div class="section-label">Preset Warna &amp; LUT</div>
+          <div id="presetGrid" class="chip-row">
+            <button type="button" class="chip-btn" data-preset="raw">Off / Raw</button>
+            <button type="button" class="chip-btn chip-active" data-preset="natural">Natural</button>
+            <button type="button" class="chip-btn" data-preset="slog2">S-Log2 &#8594; 709</button>
+            <button type="button" class="chip-btn" data-preset="slog3">S-Log3 &#8594; 709</button>
+            <button type="button" class="chip-btn" data-preset="hlg">HLG &#8594; 709</button>
+            <button type="button" class="chip-btn" data-preset="fixsunny">Fix Sunny</button>
+            <button type="button" class="chip-btn" data-preset="warm">Cinema Warm</button>
+          </div>
+
+          <div class="cube-row">
+            <label class="file-btn">
+              Import .cube LUT
+              <input type="file" id="cubeFileInput" accept=".cube,.txt" style="display:none;">
+            </label>
+            <span id="cubeFileName" class="cube-name">Belum ada file .cube</span>
+            <button type="button" id="btnClearCube" class="btn-mini" style="display:none;">Hapus</button>
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-row">
+              <span class="slider-label">LUT Intensity</span>
+              <input type="range" id="rngLutMix" min="0" max="100" value="100">
+              <span id="valLutMix" class="slider-val">100%</span>
+            </div>
+            <div class="slider-row">
+              <span class="slider-label">Exposure</span>
+              <input type="range" id="rngExp" min="-100" max="100" value="0">
+              <span id="valExp" class="slider-val">0</span>
+            </div>
+            <div class="slider-row">
+              <span class="slider-label">Contrast</span>
+              <input type="range" id="rngContrast" min="-50" max="80" value="6">
+              <span id="valContrast" class="slider-val">+6</span>
+            </div>
+            <div class="slider-row">
+              <span class="slider-label">Saturation</span>
+              <input type="range" id="rngSat" min="0" max="200" value="108">
+              <span id="valSat" class="slider-val">108%</span>
+            </div>
+            <div class="slider-row">
+              <span class="slider-label">Temp (WB)</span>
+              <input type="range" id="rngTemp" min="-50" max="50" value="0">
+              <span id="valTemp" class="slider-val">0</span>
+            </div>
+            <div class="slider-row">
+              <span class="slider-label">Tint (G/M)</span>
+              <input type="range" id="rngTint" min="-50" max="50" value="0">
+              <span id="valTint" class="slider-val">0</span>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button type="button" id="btnResetColor" class="btn-secondary">Reset Warna</button>
+          </div>
+        </div>
+
+        <!-- Drawer: Tools -->
+        <div id="panel-tools" class="drawer-body" style="display:none;">
+          <div class="section-label">Focus Peaking</div>
+          <div id="peakingGrid" class="chip-row">
+            <button type="button" class="chip-btn chip-active" data-peaking="off">Off</button>
+            <button type="button" class="chip-btn" data-peaking="red">Red</button>
+            <button type="button" class="chip-btn" data-peaking="green">Green</button>
+            <button type="button" class="chip-btn" data-peaking="yellow">Yellow</button>
+          </div>
+          <div class="slider-row">
+            <span class="slider-label">Peaking Sens</span>
+            <input type="range" id="rngPeakThresh" min="15" max="90" value="38">
+            <span id="valPeakThresh" class="slider-val">38</span>
+          </div>
+
+          <div class="section-label">Exposure Assist</div>
+          <div id="zebraGrid" class="chip-row">
+            <button type="button" class="chip-btn chip-active" data-zebra="0">Zebra Off</button>
+            <button type="button" class="chip-btn" data-zebra="85">Zebra 85%</button>
+            <button type="button" class="chip-btn" data-zebra="95">Zebra 95%</button>
+          </div>
+
+          <div class="toggle-row">
+            <button type="button" id="btnFalseColor" class="chip-btn">False Color: OFF</button>
+            <button type="button" id="btnHistogram" class="chip-btn chip-active">Histogram: ON</button>
+          </div>
+
+          <div class="section-label">Performa iPad Mini 2 (A7 1GB RAM)</div>
+          <div id="perfGrid" class="chip-row">
+            <button type="button" class="chip-btn" data-perf="480">Eco (480x270)</button>
+            <button type="button" class="chip-btn chip-active" data-perf="640">Balanced (640x360)</button>
+            <button type="button" class="chip-btn" data-perf="854">Crisp (854x480)</button>
+          </div>
+        </div>
+
+        <!-- Drawer: Guides -->
+        <div id="panel-guides" class="drawer-body" style="display:none;">
+          <div class="section-label">Frame Guide (Aspect Ratio)</div>
+          <div id="aspectGrid" class="chip-row">
+            <button type="button" class="chip-btn chip-active" data-aspect="off">Off</button>
+            <button type="button" class="chip-btn" data-aspect="16:9">16:9 YouTube</button>
+            <button type="button" class="chip-btn" data-aspect="9:16">9:16 Reels</button>
+            <button type="button" class="chip-btn" data-aspect="4:5">4:5 IG Feed</button>
+            <button type="button" class="chip-btn" data-aspect="2.39:1">2.39:1 Anamorphic</button>
+          </div>
+          <div class="slider-row">
+            <span class="slider-label">Mask Opacity</span>
+            <input type="range" id="rngMaskAlpha" min="0" max="90" value="60">
+            <span id="valMaskAlpha" class="slider-val">60%</span>
+          </div>
+
+          <div class="section-label">Grid Overlay</div>
+          <div id="gridTypeRow" class="chip-row">
+            <button type="button" class="chip-btn" data-grid="off">Off</button>
+            <button type="button" class="chip-btn chip-active" data-grid="3x3">3x3 Thirds</button>
+            <button type="button" class="chip-btn" data-grid="cross">Center Cross</button>
+            <button type="button" class="chip-btn" data-grid="diag">Diagonal</button>
+          </div>
+
+          <div class="section-label">Orientasi Monitor</div>
+          <div class="toggle-row">
+            <button type="button" id="btnMirrorH" class="chip-btn">Mirror H (Selfie): OFF</button>
+            <button type="button" id="btnFlipV" class="chip-btn">Flip V: OFF</button>
+          </div>
+        </div>
+
+        <!-- Drawer: Source -->
+        <div id="panel-source" class="drawer-body" style="display:none;">
+          <div class="section-label">Pilih Sumber Video</div>
+          <div id="sourceModeGrid" class="chip-row">
+            <button type="button" class="chip-btn chip-active" data-mode="sim">Cinema Simulator</button>
+            <button type="button" class="chip-btn" data-mode="sony-wifi">Sony ZV-E10 Wi-Fi</button>
+            <button type="button" class="chip-btn" data-mode="usb-bridge">PC USB Bridge</button>
+          </div>
+
+          <!-- Sub-panel: Simulator -->
+          <div id="src-sim-box" class="source-subbox">
+            <div class="section-label">Mode Tes Gambar Simulator</div>
+            <div id="simFeedGrid" class="chip-row">
+              <button type="button" class="chip-btn chip-active" data-simfeed="normal">Standard Studio</button>
+              <button type="button" class="chip-btn" data-simfeed="slog3">Simulasi S-Log3 Flat</button>
+              <button type="button" class="chip-btn" data-simfeed="sunny">Simulasi Sunny / Hijau</button>
+            </div>
+            <p class="hint-text">
+              Gunakan mode <strong>Simulasi S-Log3 Flat</strong> atau <strong>Sunny</strong> lalu buka tab <strong>Color/LUT</strong> untuk tes hasil koreksi warna, Focus Peaking, dan Zebra secara langsung.
+            </p>
+          </div>
+
+          <!-- Sub-panel: Sony ZV-E10 Wi-Fi -->
+          <div id="src-wifi-box" class="source-subbox" style="display:none;">
+            <div class="input-row">
+              <input type="text" id="inpCameraIp" class="text-input" value="192.168.122.1" placeholder="IP ZV-E10 (default 192.168.122.1)">
+              <button type="button" id="btnScanWifi" class="btn-secondary">Scan SSDP</button>
+              <button type="button" id="btnConnectWifi" class="btn-primary">Connect</button>
+              <button type="button" id="btnDisconnectWifi" class="btn-danger">Putus</button>
+            </div>
+            <div id="discoveredList" class="discovered-list"></div>
+            <p class="hint-text">
+              Di ZV-E10: <strong>Menu &#8594; Network &#8594; Ctrl w/ Smartphone &#8594; On</strong>, sambungkan Wi-Fi PC ke SSID kamera lalu klik Connect.
+            </p>
+          </div>
+
+          <!-- Sub-panel: PC USB Bridge -->
+          <div id="src-usb-box" class="source-subbox" style="display:none;">
+            <p class="hint-text">
+              Colok ZV-E10 ke PC pakai kabel USB (mode <strong>USB Streaming</strong>) atau Capture Card, lalu buka alamat berikut di Chrome/Edge PC:
+            </p>
+            <div id="bridgeUrlBox" class="code-box">http://localhost:3000/sender.html</div>
+            <p class="hint-text">
+              Frame dari PC akan langsung masuk ke iPad ini via Wi-Fi lokal dengan latency rendah.
+            </p>
+          </div>
+
+          <div class="section-label">Diagnostic Log Server</div>
+          <pre id="serverLogs" class="log-box">Memuat log...</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="monitor.js"></script>
+</body>
+</html>
